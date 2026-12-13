@@ -1,0 +1,46 @@
+services:
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+
+    image: datanexus-backend:2.0
+    container_name: datanexus-backend
+
+    restart: unless-stopped
+
+    volumes:
+      - ./data/serving:/app/data/serving:ro
+
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    networks:
+      - datanexus-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      args:
+        VITE_API_URL: /api
+
+    image: datanexus-frontend:2.0
+    container_name: datanexus-frontend
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:3000:80"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - datanexus-network
+
+networks:
+  datanexus-network:
+    driver: bridge
