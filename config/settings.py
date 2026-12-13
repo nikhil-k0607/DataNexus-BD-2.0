@@ -32,3 +32,39 @@ DATASETS = {
         "bronze_table": "bronze_esg",
     },
 }
+
+
+# Kafka configuration
+
+import os
+
+KAFKA_BOOTSTRAP_SERVERS = os.getenv(
+    "KAFKA_BOOTSTRAP_SERVERS",
+    "localhost:9092"
+)
+
+KAFKA_TOPICS = {
+    "stocks": "datanexus.stocks",
+    "renewable_energy": "datanexus.energy",
+    "esg": "datanexus.esg",
+}
+
+CHECKPOINT_DIR = DATA_DIR / "checkpoints"
+
+STREAMING_BRONZE_DIR = BRONZE_DIR / "streaming"
+
+
+# HDFS configuration
+
+HDFS_URI = os.getenv(
+    "HDFS_URI",
+    "hdfs://localhost:9000"
+)
+
+HDFS_ROOT = f"{HDFS_URI}/user/nik/datanexus"
+
+HDFS_RAW_DIR = f"{HDFS_ROOT}/raw"
+HDFS_BRONZE_DIR = f"{HDFS_ROOT}/bronze"
+HDFS_SILVER_DIR = f"{HDFS_ROOT}/silver"
+HDFS_GOLD_DIR = f"{HDFS_ROOT}/gold"
+HDFS_QUARANTINE_DIR = f"{HDFS_ROOT}/quarantine"

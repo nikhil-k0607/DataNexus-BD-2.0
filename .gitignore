@@ -38,3 +38,41 @@ logs/
 dist/
 build/
 *.egg-info/
+data/checkpoints/
+
+# Machine learning artifacts
+models/
+mlruns/
+mlartifacts/
+mlflow.db
+data/features/
+data/serving/
+
+# Testing and coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+reports/test-results.xml
+
+# Frontend testing artifacts
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/playwright/.cache/
+
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.bak
+**/.ssh/
+
+# Local runtime artifacts
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+mlflow.db*

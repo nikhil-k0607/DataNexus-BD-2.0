@@ -9,3 +9,10 @@ python-dotenv
 pyyaml
 pytest
 ruff
+confluent-kafka==2.16.2
+scikit-learn
+mlflow
+matplotlib
+fastapi
+uvicorn[standard]
+httpx

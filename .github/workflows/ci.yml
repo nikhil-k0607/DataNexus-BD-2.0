@@ -1,0 +1,161 @@
+name: DataNexus BD CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  backend-tests:
+
+    name: Python Backend Tests
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-api.txt
+          pip install -r requirements-dev.txt
+          pip check
+
+      - name: Validate Python syntax
+        run: |
+          python -m compileall -q api src scripts tests
+
+      - name: Run API integration tests
+        run: |
+          python -m pytest tests/integration/ \
+            --cov=api \
+            --cov-report=term-missing \
+            --junitxml=test-results.xml
+
+
+  frontend-tests:
+
+    name: React Frontend Tests
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run Vitest
+        run: npm test
+
+      - name: Generate coverage
+        run: npm run test:coverage
+
+      - name: Build React application
+        run: npm run build
+
+
+  security-audit:
+
+    name: Dependency Security Audit
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install API dependencies and audit tool
+        run: |
+          pip install -r requirements-api.txt
+          pip install pip-audit
+
+      - name: Audit Python API dependencies
+        run: pip-audit -r requirements-api.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Audit frontend production dependencies
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+
+  docker-build:
+
+    name: Docker Build Verification
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 25
+
+    needs:
+      - backend-tests
+      - frontend-tests
+      - security-audit
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build application images
+        run: docker compose build
+
+      - name: Verify backend image
+        run: |
+          docker image inspect datanexus-backend:2.0
+
+      - name: Verify frontend image
+        run: |
+          docker image inspect datanexus-frontend:2.0
+
+      - name: List generated images
+        run: docker images
+

@@ -9,7 +9,7 @@ from config.settings import (
 )
 
 
-def get_spark_session(app_name=APP_NAME):
+def get_spark_session(app_name=APP_NAME, enable_kafka=False):
 
     builder = (
         SparkSession.builder
@@ -23,14 +23,8 @@ def get_spark_session(app_name=APP_NAME):
             "spark.sql.shuffle.partitions",
             SPARK_SHUFFLE_PARTITIONS
         )
-        .config(
-            "spark.hadoop.fs.defaultFS",
-            "file:///"
-        )
-        .config(
-            "spark.sql.session.timeZone",
-            "UTC"
-        )
+        .config("spark.hadoop.fs.defaultFS", "file:///")
+        .config("spark.sql.session.timeZone", "UTC")
         .config(
             "spark.sql.extensions",
             "io.delta.sql.DeltaSparkSessionExtension"
@@ -41,10 +35,17 @@ def get_spark_session(app_name=APP_NAME):
         )
     )
 
-    spark = (
-        configure_spark_with_delta_pip(builder)
-        .getOrCreate()
-    )
+    packages = []
+
+    if enable_kafka:
+        packages.append(
+            "org.apache.spark:spark-sql-kafka-0-10_2.13:4.0.2"
+        )
+
+    spark = configure_spark_with_delta_pip(
+        builder,
+        extra_packages=packages
+    ).getOrCreate()
 
     spark.sparkContext.setLogLevel("WARN")
 
